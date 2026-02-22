@@ -20,8 +20,8 @@ function App() {
   const [currentPage, setCurrentPage] = useState(1)
   const [totalRecords, setTotalRecords] = useState(0)
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
-  const [pendingCount, setPendingCount] = useState(0)
-  const [selectCount, setSelectCount] = useState<number>(0)
+  const [waiting, setWaiting] = useState(0)
+  const [selection, setSelection] = useState<number>(0)
   const op = useRef<OverlayPanel>(null)
 
   useEffect(() => {
@@ -34,19 +34,20 @@ function App() {
   }, [currentPage])
 
   useEffect(() => {
-    if (pendingCount > 0 && artworks.length > 0) {
-      const toSelect = artworks.slice(0, pendingCount)
+    if (waiting > 0 && artworks.length > 0) {
+      const toSelect = artworks.slice(0, waiting)
       setSelectedIds(prev => {
         const updated = new Set(prev)
         toSelect.forEach(a => updated.add(a.id))
         return updated
       })
-      setPendingCount(prev => Math.max(0, prev - toSelect.length))
+      setWaiting(prev => Math.max(0, prev - toSelect.length))
     }
   }, [artworks])
 
   const selectedRows = artworks.filter(a => selectedIds.has(a.id))
 
+  //does selection & deselection
   const onSelectionChange = (e: any) => {
     const newSelected = e.value as Artwork[]
     const currentIds = new Set(artworks.map(a => a.id))
@@ -62,18 +63,18 @@ function App() {
     setCurrentPage(Math.floor(e.first / 12) + 1)
   }
 
-  const handleCustomSelect = () => {
-    if (!selectCount || selectCount <= 0) return
-    const toSelect = artworks.slice(0, Math.min(selectCount, artworks.length))
+  const selectRows = () => {
+    if (!selection || selection <= 0) return
+    const toSelect = artworks.slice(0, Math.min(selection, artworks.length))
     setSelectedIds(prev => {
       const updated = new Set(prev)
       toSelect.forEach(a => updated.add(a.id))
       return updated
     })
-    const remaining = selectCount - toSelect.length
-    setPendingCount(remaining)
+    const remaining = selection - toSelect.length
+    setWaiting(remaining)
     op.current?.hide()
-    setSelectCount(0)
+    setSelection(0)
   }
 
   const checkboxHeader = (
@@ -124,14 +125,14 @@ function App() {
     </p>
     <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
       <InputNumber
-        value={selectCount}
-        onValueChange={(e) => setSelectCount(e.value ?? 0)}
+        value={selection}
+        onValueChange={(e) => setSelection(e.value ?? 0)}
         placeholder="e.g., 20"
         min={1}
         style={{ flex: 1 }}
         inputStyle={{ width: '100%' }}
       />
-      <Button label="Select" onClick={handleCustomSelect} style={{ whiteSpace: 'nowrap' }} />
+      <Button label="Select" onClick={selectRows} style={{ whiteSpace: 'nowrap' }} />
     </div>
   </div>
 </OverlayPanel>
